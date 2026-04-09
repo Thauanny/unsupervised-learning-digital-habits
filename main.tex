@@ -1,0 +1,431 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage{graphicx,url}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath} 
+\usepackage{float} 
+\usepackage{graphicx}
+\usepackage{placeins}  
+%\usepackage[latin1]{inputenc}  
+
+     
+\sloppy
+
+\title{Clusterização de Hábitos Digitais: Uma Análise Exploratória com Aprendizado de Máquina}
+
+\author{Thauanny K. R. Pereira}
+
+
+\address{Instituto Metropole Digital -- Universidade Federal do Rio Grande do Norte
+  (UFRN)\\
+}
+
+\begin{document} 
+
+\maketitle
+
+\begin{abstract}
+  Excessive smartphone use and digital addiction have real impacts on daily routines and mental health. This article presents an exploratory analysis using Unsupervised Machine Learning to discover hidden patterns in digital habits without prior labeling. The study utilizes the Smartphone Usage and Addiction Analysis Dataset, comprising over 7,000 instances and 16 numeric and categorical features. We evaluate the impact of different preprocessing techniques on geometric cluster formation, focusing on normalization and the encoding of categorical variables (One-Hot and Frequency Encoding). Three algorithms were compared: K-Means, Agglomerative Hierarchical, and Expectation Maximization (EM), validated through the Silhouette Score, Davies-Bouldin Index, and the contextual analysis of local minima and maxima. The results demonstrate that the choice of encoding technique directly impacts the topology of the multidimensional data space, either limiting or expanding the models' ability to segment coherent behavioral profiles. The study concludes that the data preparation stage is as critical for the analytical discovery of personas as the mathematical architecture of the clustering algorithm itself.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Clustering, K-Means, Hierarchical Clustering, Expectation Maximization, Feature Engineering, Digital Habits.
+     
+\begin{resumo} 
+O uso excessivo de smartphones e a dependência digital têm impactos reais na rotina e na saúde mental. Este artigo apresenta uma análise exploratória utilizando Aprendizado de Máquina Não Supervisionado para descobrir padrões ocultos em hábitos digitais, sem a necessidade de rotulação prévia. A base de dados utilizada foi o Smartphone Usage and Addiction Analysis Dataset, composta por mais de 7.000 instâncias e 16 features numéricas e categóricas. O estudo avalia o peso de diferentes técnicas de pré-processamento na formação geométrica dos agrupamentos, com foco na normalização e na codificação de variáveis categóricas (One-Hot e Frequency Encoding). Foram comparados três algoritmos: K-Means, Hierárquico Aglomerativo e Expectation Maximization (EM), validados através do Silhouette Score, Índice Davies-Bouldin e análise de mínimos e máximos locais. Os resultados demonstram que a escolha da técnica de encoding impacta diretamente a topologia do espaço multidimensional, limitando ou expandindo a capacidade dos modelos de segmentar perfis comportamentais coerentes. Conclui-se que a etapa de preparação dos dados é um fator tão crítico para a descoberta analítica de personas quanto a própria arquitetura matemática do algoritmo de clusterização.
+\end{resumo}
+
+\noindent\textbf{Palavras-chave:} Clusterização, K-Means, Clusterização Hierárquica, Expectation Maximization, Engenharia de Atributos, Hábitos Digitais.
+
+\section{Introdução}
+
+O uso do smartphone é indispensável no cotidiano de qualquer pessoas. No entanto, o tempo excessivo de tela e a dependência digital tem gerado graves problemas, como aumento de estresse, ansiedade e impactos diretos na qualidade do sono e na produtividade acadêmica e/ou profissional.
+
+A proposta deste artigo é aplicar Aprendizado de Máquina Não Supervisionado para descobrir padrões ocultos nesses hábitos, sem a necessidade de rotulação manual prévia. Utilizando uma base de dados pública com mais de 7 mil registros e 16 variáveis, o estudo foca em realizar uma análise exploratória para clusterizar comportamentos. Para isso, foram comparados três modelos distintos: K-Means, Clusterizador Hierárquico Aglomerativo e Expectation Maximization (EM).
+
+Como a base mistura dados numéricos e categóricos, o trabalho também investiga como o tratamento desses dados (especificamente as técnicas de One-Hot Encoding e Frequency Encoding) impacta a geometria espacial dos clusters gerados e a interpretação final dos perfis.
+
+\section{Conceitos Relacionados} \label{sec:firstpage}
+
+Para entender como os algoritmos agrupam os usuários, é necessário alinhar como esses algoritmos e estratégias de codificação funcionam.
+
+\subsection{K-Means}
+
+Algoritmo de particionamento que agrupa os dados calculando a distância matemática entre cada usuário e o centro do grupo (centroide). Realiza um "corte duro" (hard clustering), onde o usuário pertence exclusivamente a um grupo.
+
+\subsection{Hierárquico Aglomerativo}
+
+Algoritmo que opera de baixo para cima (bottom-up). Não utiliza centroides; em vez disso, conecta iterativamente os pontos e subgrupos mais próximos até formar uma estrutura de árvore (dendrograma).
+
+\subsection{Expectation Maximization (EM)}
+
+Algoritmo probabilístico (soft clustering) frequentemente implementado via Gaussian Mixture Models (GMM). Não restringe o usuário a um único cluster, mas calcula a probabilidade de pertencimento a cada grupo, modelando a distribuição dos dados através de matrizes de covariância.
+
+\subsection{Engenharia de Atributos (Encoding)}
+
+Como os algoritmos operam com vetores numéricos, dados em texto precisam ser convertidos. O One-Hot Encoding cria colunas binárias (0 e 1) para cada categoria, expandindo a dimensionalidade. Já o Frequency Encoding substitui a categoria pela sua frequência de aparição na base, mantendo a dimensionalidade baixa, mas correndo o risco de sobrepor categorias distintas matematicamente. Além desse tratamento de enconding, foram retiradas colunas referente aos identificadores únicos das intâncias, pois nao impactam nesse tipo de analise.
+
+\section{Trabalhos Relacionados}
+
+A pesquisa sobre o vício em smartphones geralmente segue dois caminhos: testes psicológicos e modelos de previsão (Aprendizado Supervisionado). Na primeira abordagem, estudos usam questionários \cite{kwon2013},como o SAS, e estatística básica para relacionar o tempo de tela a problemas emocionais. Na segunda abordagem, trabalhos mais recentes usam algoritmos, como \textit{Random Forest}, para tentar prever o risco de vício de uma pessoa \cite{likhith2024}. O problema é que os dois métodos precisam de dados rotulados, ou seja, bases onde alguém já marcou previamente quem é dependente e quem não é. Isso dificulta a descoberta de perfis novos ou de pessoas que estão apenas na zona de transição para o vício.
+
+Para não depender desses rótulos, outros pesquisadores usam o Aprendizado Não Supervisionado. Huckins et al. \cite{huckins2020}, por exemplo, utilizam o algoritmo K-Means para agrupar os usuários observando apenas o tempo de uso do celular. Porém, é comum que esses estudos foquem apenas no agrupamento final, dividindo as pessoas em grupos muito básicos (como "usa muito" e "usa pouco"), sem investigar como a preparação prévia dos dados influenciou a decisão do algoritmo.
+
+Isso é um ponto crítico porque pesquisadores da área de Ciência de Dados, como \cite{huang1998}, já demonstraram que incluir dados de texto (variáveis categóricas) no K-Means sem o tratamento matemático correto pode distorcer as distâncias e criar grupos que não fazem sentido na realidade.
+
+Este artigo junta essas duas áreas. Em vez de apenas aplicar os algoritmos para ver os grupos finais, este trabalho mostra na prática como a escolha da técnica para converter textos em números (usando \textit{One-Hot} ou \textit{Frequency Encoding}) muda o formato dos dados e afeta diretamente o sucesso do K-Means, do Hierárquico e do Expectation Maximization na hora de separar os usuários de forma realista.
+
+
+\section{Metodologia dos Experimentos}
+
+\subsection{Base de Dados}
+
+A análise utilizou o Smartphone Usage and Addiction Analysis Dataset \cite{algozee_kaggle}. A base conta com mais de 7.000 instâncias e 16 features. As features foram divididas entre:
+
+\subsubsection{Métricas Categóricas}
+
+\begin{itemize}
+    \item \emph{stress\_level}
+    \item \emph{academic\_work\_impact}
+    \item \emph{addiction\_level}
+\end{itemize}
+
+\subsubsection{Métricas Numéricas}
+\begin{itemize}
+    \item \emph{daily\_screen\_time\_hours}
+    \item \emph{weekend\_screen\_time}
+    \item \emph{social\_media\_hours}
+    \item \emph{gaming\_hours}
+    \item \emph{work\_study\_hours}
+    \item \emph{notifications\_per\_day}
+    \item \emph{app\_opens\_per\_day}
+    \item \emph{sleep\_hours}
+    \item \emph{addicted\_label}
+\end{itemize}
+
+\subsubsection{Identificadores únicos}
+
+\emph{transaction\_id} e \emph{user\_id} foram descartadas.
+
+
+\subsection{Pré-processamento}
+
+O pipeline de tratamento dos dados foi estruturado com foco em preservar a variância natural das informações e evitar distorções no cálculo das distâncias geométricas pelos algoritmos. As etapas seguiram a seguinte ordem metodológica:
+
+\subsubsection{Suavização de Valores Ausentes}
+A base original apresentava 819 registros nulos. Para preencher essas lacunas sem corromper a distribuição dos dados, aplicou-se a imputação pela Mediana nas variáveis numéricas contínuas e pela Moda nas variáveis categóricas, mantendo o comportamento padrão da maioria dos usuários.
+
+\subsubsection{Remoção de Outliers}
+Como algoritmos de clusterização são extremamente sensíveis a pontos fora da curva, utilizou-se o método do Intervalo Interquartil (IQR). Essa etapa filtrou instâncias com comportamentos extremos que poderiam distorcer a posição espacial dos agrupamentos.
+
+\subsubsection{Normalização}
+Para impedir que variáveis de maior magnitude (como total de notificações) dominassem o peso matemático em relação a variáveis menores (como horas de sono), aplicou-se o MinMaxScaler. Esta técnica reescalonou todas as variáveis numéricas contínuas para o intervalo estrito de $0$ a $1$.
+
+\subsubsection{Encoding das Variáveis Categóricas}
+Com o objetivo de testar como a tradução de textos para números afeta a separação espacial dos agrupamentos, a base de dados foi bifurcada em duas versões independentes para os experimentos:
+
+\paragraph{One-Hot Encoding}
+Aplicou-se a transformação binária exata para cada categoria. Essa abordagem evitou ambiguidades matemáticas, mas expandiu a dimensionalidade final do dataset para 21 \textit{features}.
+
+\paragraph{Frequency Encoding}
+Substituiu-se as categorias pela sua probabilidade de ocorrência (frequência) na base. Essa técnica manteve a matriz mais enxuta, resultando em um total de 14 \textit{features}, embora com o risco intrínseco de aproximar geometricamente atributos distintos que possuam taxas de aparição similares.
+
+
+
+% No preâmbulo, adicionar:
+% \usepackage{placeins}  % para \FloatBarrier
+
+\section{Resultados e Discussões}
+
+Os resultados reúnem três algoritmos principais (K-Means, Hierárquico Aglomerativo e Expectation Maximization), suas respectivas variações e duas estratégias de tratamento para os dados categóricos (One-Hot e Frequency Encoding). A definição do número de clusters e a avaliação da qualidade dos agrupamentos foram conduzidas com base no \textit{Silhouette Score} (SI), voltado à coesão, no \textit{Davies-Bouldin Index} (DB), voltado à separação, e em um \textit{Final Score} (média ponderada), utilizado nos casos em que SI e DB apontaram direções distintas.
+
+% ===================================================================
+%  IMPACTO DO ENCODING
+% ===================================================================
+\subsection{O Impacto do Encoding nos Dados}
+Os resultados evidenciam que a forma de converter atributos textuais em valores numéricos impactou os agrupamentos finais de maneira mais intensa do que a própria diferença entre os algoritmos.
+
+Com o \textbf{Frequency Encoding}, observou-se um achatamento da estrutura dos dados. Como essa técnica substitui cada categoria pela frequência com que aparece na base, perfis bastante distintos passaram a receber valores semelhantes. Como consequência, \emph{todos} os algoritmos convergiram para a mesma solução: uma divisão em apenas 2 grupos ($k=2$). Essa convergência indica que o Frequency Encoding comprimiu a base a ponto de limitar a segmentação a um corte superficial, com pouca capacidade de representar a diversidade comportamental.
+
+Com o \textbf{One-Hot Encoding}, a separação entre os perfis tornou-se mais nítida. A transformação de cada categoria em uma nova coluna binária ampliou a dimensionalidade do espaço, mas também preservou melhor as diferenças entre os registros. Isso favoreceu a formação de grupos mais precisos e mais detalhados.
+
+\FloatBarrier
+% ===================================================================
+%  CONCORDÂNCIA DE MÉTRICAS
+% ===================================================================
+\subsection{Concordância de Métricas e Definição do K Ideal}
+É esperado que DB e SI apresentem discordâncias, já que medem propriedades distintas dos agrupamentos. O \textit{Final Score} funcionou como um critério de equilíbrio entre essas duas perspectivas.
+
+Os resultados também mostram que a leitura das métricas não deve ser feita de forma isolada. No \textit{Frequency Encoding}, por exemplo, os valores indicaram que a divisão em $k=2$ seria a melhor solução. Embora matematicamente consistente, essa segmentação é limitada do ponto de vista analítico, pois reduz os usuários a dois blocos muito genéricos.
+
+Já no \textit{One-Hot Encoding}, os gráficos revelaram vários picos relevantes. O K-Means++, por exemplo, apresentou bom desempenho em $k=5$ e em $k=9$, enquanto o EM Spherical se destacou em $k=3$ e em $k=8$. Esse comportamento indica a existência de múltiplas "camadas" possíveis de agrupamento na base. Nesses casos, os gráficos de distribuição e o tamanho relativo dos grupos tornam-se decisivos para a escolha da segmentação mais interpretável, e não apenas da configuração com melhor valor absoluto de métrica.
+
+\FloatBarrier
+% ===================================================================
+%  ANÁLISE POR ALGORITMO
+% ===================================================================
+\subsection{Análise de Desempenho por Algoritmo}
+Considerando o peso do \textit{encoding}, o desempenho de cada algoritmo pode ser detalhado da seguinte forma:
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  K-MEANS — Frequency
+% -------------------------------------------------------------------
+\subsubsection{K-Means: K-Means++ vs. Random}
+
+\paragraph{Frequency Encoding.}
+No K-Means, foram consideradas duas estratégias de inicialização: pontos aleatórios (\textit{random}) e pontos calculados (\textit{k-means++}). Com Frequency Encoding, o achatamento dos dados levou ambas as estratégias ao mesmo resultado: uma partição em dois grupos genéricos, com 5\,308 e 2\,192 instâncias.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_kmeans_frequency.png}
+    \caption{Silhouette Score — K-Means (Frequency Encoding). As linhas do K-Means++ e do Random se sobrepõem perfeitamente, cravando $k=2$.}
+    \label{fig:si-km-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_kmeans_frequency.png}
+    \caption{Davies-Bouldin Index — K-Means (Frequency Encoding). Comportamento ascendente idêntico para as duas inicializações.}
+    \label{fig:db-km-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_kmeans_frequency.png}
+    \caption{Distribuição populacional — K-Means (Frequency Encoding). Partição binária idêntica: 5\,308 / 2\,192 instâncias.}
+    \label{fig:pop-km-freq}
+\end{figure}
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  K-MEANS — One-Hot
+% -------------------------------------------------------------------
+\paragraph{One-Hot Encoding.}
+Nesse cenário, a diferença entre as inicializações tornou-se evidente. O \textit{K-Means++} apresentou desempenho superior de forma consistente, alcançando 5 grupos equilibrados e SI de 0{,}173. O método \textit{random}, por sua vez, mostrou maior instabilidade e, mesmo em seu melhor ponto ($k=6$), produziu grupos com tamanhos bastante desiguais. A inicialização inteligente do K-Means++ favoreceu, portanto, agrupamentos mais estáveis e mais fáceis de interpretar.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_kmeans_onehot.png}
+    \caption{Silhouette Score — K-Means (One-Hot Encoding). K-Means++ se destaca em $k=5$; Random em $k=6$.}
+    \label{fig:si-km-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_kmeans_onehot.png}
+    \caption{Davies-Bouldin Index — K-Means (One-Hot Encoding). K-Means++ alcança a melhor separação em $k=9$.}
+    \label{fig:db-km-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_kmeans_onehot.png}
+    \caption{Distribuição populacional — K-Means (One-Hot Encoding). K-Means++ divide as pessoas de forma equilibrada; Random cria distorções.}
+    \label{fig:pop-km-oh}
+\end{figure}
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  HA — Frequency
+% -------------------------------------------------------------------
+\subsubsection{Clusterização Hierárquica Aglomerativa (HA)}
+
+\paragraph{Frequency Encoding.}
+Na abordagem hierárquica, foram analisadas quatro regras de junção: \textit{Ward, Complete, Single} e \textit{Average}. Sob Frequency Encoding, quase todas convergiram para o mesmo corte em 2 grupos, novamente em função do achatamento da base.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_ha_frequency.png}
+    \caption{Silhouette Score — HA (Frequency Encoding). Todas as regras batem no teto em $k=2$.}
+    \label{fig:si-ha-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_ha_frequency.png}
+    \caption{Davies-Bouldin Index — HA (Frequency Encoding). Single mostra números bons, mas que escondem falhas nos grupos.}
+    \label{fig:db-ha-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_ha_frequency.png}
+    \caption{Distribuição populacional — HA (Frequency Encoding). O método Single com $k=5$ cria um erro clássico: junta quase todo mundo de um lado e deixa pessoas sozinhas do outro.}
+    \label{fig:pop-ha-freq}
+\end{figure}
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  HA — One-Hot
+% -------------------------------------------------------------------
+\paragraph{One-Hot Encoding.}
+Com One-Hot Encoding, as diferenças entre os métodos hierárquicos tornaram-se mais evidentes:
+
+\begin{itemize}
+    \item \textbf{Single:} Representou a pior configuração. O conhecido "efeito cascata" levou à formação de um grupo dominante que absorve quase toda a base, deixando apenas pontos isolados nos demais grupos. Embora esse comportamento possa produzir métricas aparentemente aceitáveis, a utilidade analítica da segmentação é baixa. No One-Hot, o SI chegou a valores negativos.
+    \item \textbf{Average e Complete:} Apresentaram desempenho intermediário. O método Complete exigiu valores mais altos de $k$, chegando a $k=10$, para produzir uma separação minimamente consistente, enquanto o Average permaneceu próximo ao desempenho do Ward, porém com menor precisão.
+    \item \textbf{Ward:} Foi a configuração de melhor desempenho dentro da abordagem hierárquica. Como seu critério busca preservar baixa variância a cada junção, os agrupamentos resultantes foram mais robustos e equilibrados, com destaque para os resultados em $k=3$ e em $k=9$.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_ha_onehot.png}
+    \caption{Silhouette Score — HA (One-Hot Encoding). Ward e Average lideram a qualidade da separação.}
+    \label{fig:si-ha-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_ha_onehot.png}
+    \caption{Davies-Bouldin Index — HA (One-Hot Encoding). Ward mantém o melhor índice de separação realista.}
+    \label{fig:db-ha-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_ha_onehot.png}
+    \caption{Distribuição populacional — HA (One-Hot Encoding). Ward distribui muito bem a base; Single falha criando grupos de poucas pessoas.}
+    \label{fig:pop-ha-oh}
+\end{figure}
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  EM — Frequency
+% -------------------------------------------------------------------
+\subsubsection{Expectation Maximization (EM)}
+Na abordagem do EM foram testadas diferentes estruturas de covariância (\textit{tied, spherical, diag} e \textit{full}).
+
+\paragraph{Frequency Encoding.}
+Nesse cenário, o comportamento permaneceu alinhado ao observado nos demais algoritmos. As estruturas \textit{diag}, \textit{full} e \textit{spherical} também convergiram para a solução rígida de $k=2$. O pior desempenho apareceu no tipo \textit{tied}, cuja hipótese de formato idêntico para todos os clusters se mostrou inadequada para uma base já comprimida pelo Frequency Encoding, resultando em métricas bastante fracas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_em_frequency.png}
+    \caption{Silhouette Score — EM (Frequency Encoding). Todos amontoados em $k=2$, exceto o Tied, que performa mal em todo o gráfico.}
+    \label{fig:si-em-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_em_frequency.png}
+    \caption{Davies-Bouldin Index — EM (Frequency Encoding). Curvas em subida constante após o corte binário.}
+    \label{fig:db-em-freq}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_em_frequency.png}
+    \caption{Distribuição populacional — EM (Frequency Encoding). Divisão clássica de 5\,308/2\,192 dominando os resultados.}
+    \label{fig:pop-em-freq}
+\end{figure}
+
+\FloatBarrier
+% -------------------------------------------------------------------
+%  EM — One-Hot
+% -------------------------------------------------------------------
+\paragraph{One-Hot Encoding.}
+Com One-Hot Encoding, o comportamento do EM mudou de forma significativa. A estrutura \textbf{\textit{spherical}}, associada a agrupamentos mais simples e arredondados, acomodou melhor a complexidade da base e alcançou métricas elevadas ao dividir os dados em 8 perfis bem definidos.
+
+Em contrapartida, a estrutura \textbf{\textit{full}}, apesar de mais flexível por modelar o formato completo dos dados, apresentou forte dificuldade nesse contexto. O custo de estimar covariâncias completas em uma matriz dominada por zeros e uns favoreceu o retorno a uma solução superficial em $k=2$. O resultado indica que, para bases codificadas com One-Hot, simplificações estruturais como \textit{spherical} ou \textit{diag} tendem a ser mais adequadas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/si_em_onehot.png}
+    \caption{Silhouette Score — EM (One-Hot Encoding). Spherical vence com folga em $k=8$; Tied continua inadequado.}
+    \label{fig:si-em-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/db_em_onehot.png}
+    \caption{Davies-Bouldin Index — EM (One-Hot Encoding). Spherical mantém o melhor poder de separação.}
+    \label{fig:db-em-oh}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/pop_em_onehot.png}
+    \caption{Distribuição populacional — EM (One-Hot Encoding). Spherical divide muito bem a população; Full colapsa e não consegue segmentar.}
+    \label{fig:pop-em-oh}
+\end{figure}
+
+\FloatBarrier
+% ===================================================================
+%  ANÁLISE POR FEATURE DOS MELHORES MODELOS
+% ===================================================================
+\subsection{Análise por Feature dos Melhores Modelos}
+
+Para os três melhores modelos — K-Means++, HA Ward e EM Spherical, todos com One-Hot — foram gerados painéis com 17 gráficos por feature (Figuras~\ref{fig:feat-km}, \ref{fig:feat-ha} e~\ref{fig:feat-em}). Cada painel cruza variáveis numéricas e categóricas cluster a cluster, permitindo interpretar os perfis comportamentais encontrados.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\linewidth,height=0.55\textheight,keepaspectratio]{figuras/features_kmeans_kpp_onehot.png}
+    \caption{17 gráficos por feature — K-Means++ (One-Hot, $k=5$).}
+    \label{fig:feat-km}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\linewidth,height=0.55\textheight,keepaspectratio]{figuras/features_ha_ward_onehot.png}
+    \caption{17 gráficos por feature — HA Ward (One-Hot, $k=9$).}
+    \label{fig:feat-ha}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\linewidth,height=0.55\textheight,keepaspectratio]{figuras/features_em_spherical_onehot.png}
+    \caption{17 gráficos por feature — EM Spherical (One-Hot, $k=8$).}
+    \label{fig:feat-em}
+\end{figure}
+
+\FloatBarrier
+% ===================================================================
+%  COMPARATIVO FINAL
+% ===================================================================
+\subsection{Comparativo Final}
+
+As Figuras~\ref{fig:comp-si} e~\ref{fig:comp-db} resumem os melhores resultados matemáticos que cada combinação alcançou.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/comparativo_silhouette.png}
+    \caption{Melhor Silhouette Score por algoritmo e encoding. A estagnação do Frequency é clara, enquanto o One-Hot mostra o real potencial dos modelos.}
+    \label{fig:comp-si}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figuras/comparativo_davies_bouldin.png}
+    \caption{Melhor Davies-Bouldin Index por algoritmo e encoding. O valor super baixo do HA Single é apenas uma ilusão gerada por clusters defeituosos.}
+    \label{fig:comp-db}
+\end{figure}
+
+\FloatBarrier
+
+\section{Conclusão}
+
+Este estudo demonstrou que, ao aplicar Aprendizado de Máquina Não Supervisionado para entender hábitos e vícios digitais, a arquitetura da informação é o verdadeiro motor da análise. O principal aprendizado desta pesquisa é que o pré-processamento dos dados — em especial a técnica de \textit{encoding} — dita o sucesso ou o fracasso do modelo muito antes de o algoritmo começar a calcular distâncias.
+
+Ficou claro que o \textbf{Frequency Encoding} atua como um "esmagador" de variância. Ao trocar textos por porcentagens, ele colapsa a geometria da base e força todos os modelos a encontrarem a mesma divisão superficial de dois grupos ($k=2$). Por outro lado, o \textbf{One-Hot Encoding} provou ser a abordagem correta. Mesmo aumentando o tamanho da base, ele preserva as nuances do comportamento humano, permitindo extrair perfis altamente granulares e específicos.
+
+Além do tratamento de dados, o estudo evidenciou que \textbf{não se deve analisar métricas matemáticas de forma cega}. Confiar apenas no maior \textit{Silhouette Score} ou no menor índice de \textit{Davies-Bouldin} pode levar o pesquisador a adotar agrupamentos inúteis na prática (como divisões binárias genéricas) ou até clusters defeituosos (como o efeito cascata do método Hierárquico Single). Olhar para os gráficos, investigar os picos locais e entender a distribuição das pessoas dentro dos grupos é o que transforma números em \textit{personas} reais.
+
+Em termos de algoritmos, quando abastecidos com os dados corretos, neste caso com One-Hot Encoding, os grandes vencedores foram:
+\begin{itemize}
+    \item \textbf{K-Means++:} Pela estabilidade e capacidade de gerar grupos de tamanhos equilibrados.
+    \item \textbf{Hierárquico Aglomerativo (Ward):} Por provar que focar em minimizar a variância a cada junção é o caminho mais seguro.
+    \item \textbf{Expectation Maximization (Spherical):} Por mostrar que, em bases com muitas colunas de zeros e uns, simplificar a matriz de covariância é a melhor estratégia para evitar erros.
+\end{itemize}
+
+Por fim, a clusterização provou ser uma ótima ferramenta para a psicologia e a saúde digital. Desde que os dados sejam traduzidos corretamente para a máquina, ela consegue expor padrões de uso, identificar quem já está em estado de dependência e mapear os perfis que estão na zona de transição e risco, tudo isso sem precisar que um humano crie rótulos previamente.
+
+
+
+
+\bibliographystyle{sbc}
+\bibliography{sbc-template}
+
+\end{document}
+

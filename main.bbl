@@ -1,0 +1,27 @@
+\begin{thebibliography}{}
+
+\bibitem[Algozee 2024]{algozee_kaggle}
+Algozee (2024).
+\newblock Smartphone usage and addiction analysis dataset.
+\newblock
+  \url{https://www.kaggle.com/datasets/algozee/smartphone-usage-and-addiction-analysis-dataset}.
+
+\bibitem[Huang 1998]{huang1998}
+Huang, Z. (1998).
+\newblock Extensions to the k-means algorithm for clustering large data sets
+  with categorical values.
+\newblock {\em Data mining and knowledge discovery}, 2(3):283--304.
+
+\bibitem[Kwon et~al. 2013]{kwon2013}
+Kwon, M., Lee, J.-Y., Won, W.-Y., Park, J.-W., Min, J.-A., Hahn, C., and Kim,
+  D.-J. (2013).
+\newblock Development and validation of a smartphone addiction scale (sas).
+\newblock {\em PloS one}, 8(2):e56936.
+
+\bibitem[Likhith et~al. 2024]{likhith2024}
+Likhith, S., Chitteti, C., Dharani, M., and Nivedhitha, V. (2024).
+\newblock Machine learning model for prediction of smartphone addiction.
+\newblock In {\em 2024 International Conference on Expert Clouds and
+  Applications (ICOECA)}, pages 1--6. IEEE.
+
+\end{thebibliography}

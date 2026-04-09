@@ -1,0 +1,25 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "compile main tex",
+			"type": "shell",
+			"command": "/Library/TeX/texbin/pdflatex",
+			"args": [
+				"-interaction=nonstopmode",
+				"main.tex"
+			],
+			"isBackground": false
+		},
+		{
+			"label": "rebuild bib main tex",
+			"type": "shell",
+			"command": "/bin/zsh",
+			"args": [
+				"-lc",
+				"cd /Users/thauannyramos/artigo && /Library/TeX/texbin/bibtex main && /Library/TeX/texbin/pdflatex -interaction=nonstopmode main.tex && /Library/TeX/texbin/pdflatex -interaction=nonstopmode main.tex"
+			],
+			"isBackground": false
+		}
+	]
+}
